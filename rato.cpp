@@ -8,6 +8,7 @@
 using namespace std;
 
 template <typename T>
+
 class No {
 public:
     T dado;
@@ -16,6 +17,7 @@ public:
 };
 
 template <typename T>
+
 class Pilha {
 private:
     No<T>* cabeca; 
@@ -95,7 +97,7 @@ private:
     int linhas = 0;
     int colunas = 0;
 
-    // Limpa a tela do terminal (multiplataforma)
+    // Limpa a tela do terminal
     void limparTela() {
         // Sequência ANSI para limpar a tela e mover o cursor pro topo
         cout << "\033[2J\033[1;1H";
@@ -106,7 +108,7 @@ private:
         Pilha<string> pilhaLinhas; 
         string linhaStr;
 
-        while (getline(cin, linhaStr) && !linhaStr.empty()) {
+        while (getline(cin, linhaStr) && !linhaStr.empty()) { // Lê até linha vazia
             pilhaLinhas.empilhar(parede + linhaStr + parede); 
             if (linhas == 0) {
                 colunas = linhaStr.length() + 2; 
@@ -115,17 +117,25 @@ private:
         }
         linhas += 2; 
 
-        labirinto.push_back(string(colunas, parede));
-
+        // transfiro pra segunda pilha para inverter a ordem
+        Pilha<string> pilhaCorreta;
         while (!pilhaLinhas.estaVazia()) {
-            labirinto.push_back(pilhaLinhas.topo());
+            pilhaCorreta.empilhar(pilhaLinhas.topo());
             pilhaLinhas.desempilhar();
         }
 
-        labirinto.push_back(string(colunas, parede));
+        labirinto.push_back(string(colunas, parede)); // Linha superior
+
+        //agora desempilho para o vetor na ordem correta
+        while (!pilhaCorreta.estaVazia()) { 
+            labirinto.push_back(pilhaCorreta.topo());
+            pilhaCorreta.desempilhar();
+        }
+
+        labirinto.push_back(string(colunas, parede)); // Linha inferior
     }
 
-    void encontrarPosicoesIniciais() {
+    void encontrarPosicoesIniciais() { // Encontra 'm' e 'e'
         for (int i = 0; i < linhas; i++) {
             for (int j = 0; j < colunas; j++) {
                 if (labirinto[i][j] == marcadorEntrada) { 
@@ -142,18 +152,18 @@ private:
         int l = celula.getLinha();
         int c = celula.getColuna();
         
-        // Ordem de empilhamento (inversa): Cima, Baixo, Esquerda, Direita
+        // Ordem de empilhamento
         
-        if (labirinto[l-1][c] == passagem || labirinto[l-1][c] == marcadorSaida)
+        if (labirinto[l-1][c] == passagem || labirinto[l-1][c] == marcadorSaida) // Cima
             pilhaDoLabirinto.empilhar(Celula(l - 1, c));
 
-        if (labirinto[l+1][c] == passagem || labirinto[l+1][c] == marcadorSaida)
+        if (labirinto[l+1][c] == passagem || labirinto[l+1][c] == marcadorSaida) // Baixo
             pilhaDoLabirinto.empilhar(Celula(l + 1, c));
 
-        if (labirinto[l][c-1] == passagem || labirinto[l][c-1] == marcadorSaida)
+        if (labirinto[l][c-1] == passagem || labirinto[l][c-1] == marcadorSaida) // Esquerda
             pilhaDoLabirinto.empilhar(Celula(l, c - 1));
         
-        if (labirinto[l][c+1] == passagem || labirinto[l][c+1] == marcadorSaida)
+        if (labirinto[l][c+1] == passagem || labirinto[l][c+1] == marcadorSaida) // Direita
             pilhaDoLabirinto.empilhar(Celula(l, c + 1));
     }
 
@@ -164,31 +174,31 @@ public:
         encontrarPosicoesIniciais();
     }
 
-    // --- FUNCAO DE SAIDA MODIFICADA PARA ANIMACAO ---
+    //função principal para sair do labirinto
     void sairDoLabirinto() {
         if (celulaEntrada == celulaSaida) {
              cout << "\nEntrada e Saida no mesmo lugar!" << endl;
              return;
         }
 
-        // --- Ponto de partida inicial ---
+        // ponto de partida inicial
         int lin = celulaAtual.getLinha();
         int col = celulaAtual.getColuna();
         labirinto[lin][col] = 'R'; // Coloca o rato no início
 
         limparTela();
         cout << "\n--- Ponto de Partida ---" << endl;
-        cout << *this;
-        this_thread::sleep_for(chrono::milliseconds(10000)); 
+        cout << *this; // Mostra o labirinto com o rato na entrada
+        this_thread::sleep_for(chrono::milliseconds(1000)); // Pausa inicial pra visualização
         
-        labirinto[lin][col] = marcadorEntrada; // Restaura 'm'
-
-        // --- Loop Principal de Busca ---
+        labirinto[lin][col] = marcadorEntrada; // Restaura o marcador de entrada
+        
+        // loop principal de busca
         while (celulaAtual != celulaSaida) { 
             lin = celulaAtual.getLinha();
             col = celulaAtual.getColuna();
             
-            // Marca o caminho como visitado
+            //marca o caminho como visitado
             if (labirinto[lin][col] != marcadorEntrada) {
                 labirinto[lin][col] = visitado; 
             }
@@ -208,33 +218,36 @@ public:
                 celulaAtual = pilhaDoLabirinto.topo(); 
                 pilhaDoLabirinto.desempilhar();
                 
-                // --- Bloco de Animação ---
+                // Mostra o labirinto com o rato na nova posição
                 int proxLin = celulaAtual.getLinha();
                 int proxCol = celulaAtual.getColuna();
                 
-                char charOriginal = labirinto[proxLin][proxCol]; 
+                char charOriginal = labirinto[proxLin][proxCol]; // Salva o caractere original
                 
                 labirinto[proxLin][proxCol] = 'R'; 
 
                 limparTela();
+
                 cout << "\n--- Procurando Saida ---" << endl;
                 cout << *this;
-                this_thread::sleep_for(chrono::milliseconds(100));
+                this_thread::sleep_for(chrono::milliseconds(1000));
 
-                // Restaura o caractere original
+                //restaura o caractere original
                 labirinto[proxLin][proxCol] = charOriginal;
             }
         }
 
-        // --- Labirinto Resolvido ---
+        // Labirinto resolvido:
         limparTela();
         labirinto[celulaAtual.getLinha()][celulaAtual.getColuna()] = 'R'; 
+
         cout << "\nLabirinto RESOLVIDO!" << endl; 
         cout << "Estado final:" << endl;
         cout << *this;
     }
 
-    friend ostream& operator<<(ostream& out, const Labirinto& lab) {
+    // Sobrecarga do operador de saída para imprimir o labirinto 
+    friend ostream& operator<<(ostream& out, const Labirinto& lab) { //friend para acessar membros privados
         for (int i = 0; i < lab.linhas; i++) {
             out << lab.labirinto[i] << endl;
         }
